@@ -1174,11 +1174,28 @@ def handle_power_rankings(ack, respond, command):
             # We'll use the WebClient to post the large response directly to the channel
             # to make sure it's visible to everyone, not just the user who requested it.
             client = WebClient(token=SLACK_BOT_TOKEN)
-            client.chat_postMessage(
-                channel=command['channel_id'],
-                text=rankings,
-                mrkdwn=True
-            )
+            # Chunk long rankings cleanly on newline boundaries so Slack doesn't split mid-sentence
+            chunks = []
+            cur_lines = []
+            cur_len = 0
+            for line in rankings.split("\n"):
+                add_len = len(line) + (1 if cur_lines else 0)
+                if cur_lines and cur_len + add_len > 3500:
+                    chunks.append("\n".join(cur_lines))
+                    cur_lines = [line]
+                    cur_len = len(line)
+                else:
+                    cur_lines.append(line)
+                    cur_len += add_len
+            if cur_lines:
+                chunks.append("\n".join(cur_lines))
+
+            for chunk in chunks:
+                client.chat_postMessage(
+                    channel=command['channel_id'],
+                    text=chunk,
+                    mrkdwn=True
+                )
         except Exception as e:
             print(f"Error generating AI power rankings: {e}")
             respond(text=f"Sorry, an error occurred: {e}")

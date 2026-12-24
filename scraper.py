@@ -1646,9 +1646,10 @@ def get_notable_games(league_url="https://statsplus.net/xfbl", days_back=7, star
                             "box_url": box_url
                         })
                     elif postseason_only and max_inn >= 10:
+                        score_note = f" ({r1}-{r2})" if r1 != r2 else ""
                         notable.append({
                             "type": "extra_innings",
-                            "text": f"⏳ *Extra-Inning Drama!* {abbr1} and {abbr2} battled *{max_inn} innings* ({r1}-{r2}).",
+                            "text": f"⏳ *Extra-Inning Drama!* {abbr1} and {abbr2} battled *{max_inn} innings*{score_note}.",
                             "box_url": box_url
                         })
                     elif postseason_only and margin == 1:
@@ -3747,14 +3748,20 @@ def get_postseason_digest_data(league_url="https://statsplus.net/xfbl", days_bac
                     wins_map[cw] += 1
 
             has_upcoming = len(upcoming_by_pair.get(pair, [])) > 0
+            is_final_game = (g is latest_chunk[-1])
             w_cnt, l_cnt = wins_map[winner_k], wins_map[loser_k]
-            if not has_upcoming and w_cnt > l_cnt:
+            if not has_upcoming and is_final_game and w_cnt > l_cnt:
                 if len(latest_chunk) == 1:
                     series_note = f"{team_info[winner_k]['abbr']} advances"
                 else:
                     series_note = f"{team_info[winner_k]['abbr']} wins series {w_cnt}-{l_cnt}"
             else:
-                series_note = f"Series tied {w_cnt}-{l_cnt}" if w_cnt == l_cnt else f"{team_info[winner_k]['abbr']} leads {w_cnt}-{l_cnt}"
+                if w_cnt == l_cnt:
+                    series_note = f"Series tied {w_cnt}-{l_cnt}"
+                elif w_cnt > l_cnt:
+                    series_note = f"{team_info[winner_k]['abbr']} leads {w_cnt}-{l_cnt}"
+                else:
+                    series_note = f"{team_info[loser_k]['abbr']} leads {l_cnt}-{w_cnt}"
 
             wp_name = g.get("winning_pitcher_name") or player_names.get(g.get("winning_pitcher", ""), "")
             lp_name = g.get("losing_pitcher_name") or player_names.get(g.get("losing_pitcher", ""), "")
